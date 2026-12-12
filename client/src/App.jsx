@@ -13,7 +13,7 @@ import {
   BarChart3,
   Sparkles,
   ArrowUpRight,
-  Menu
+  Menu,
 } from "lucide-react";
 
 import {
@@ -23,7 +23,7 @@ import {
   XAxis,
   YAxis,
   CartesianGrid,
-  Tooltip
+  Tooltip,
 } from "recharts";
 
 import Papa from "papaparse";
@@ -35,7 +35,7 @@ const sampleData = [
   { month: "Mar", sales: 11000 },
   { month: "Apr", sales: 18000 },
   { month: "May", sales: 22000 },
-  { month: "Jun", sales: 26000 }
+  { month: "Jun", sales: 26000 },
 ];
 
 function App() {
@@ -43,76 +43,97 @@ function App() {
   const [fileName, setFileName] = useState("Sample sales data");
   const [mobileMenu, setMobileMenu] = useState(false);
   const [backendStatus, setBackendStatus] = useState("Checking...");
+  const [analysis, setAnalysis] = useState(null);
+  const [analysisError, setAnalysisError] = useState("");
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
+  useEffect(() => {
+    fetch("http://localhost:5000/api/health")
+      .then((response) => response.json())
+      .then((result) => {
+        setBackendStatus(result.message);
+      })
+      .catch((error) => {
+        console.error("Backend connection failed:", error);
+        setBackendStatus("Backend connection failed");
+      });
+  }, []);
 
+  const handleUpload = (event) => {
+    const file = event.target.files[0];
 
-  
- useEffect(() => {
-  fetch("http://localhost:5000/api/health")
-    .then((response) => response.json())
-    .then((result) => {
-      setBackendStatus(result.message);
-    })
-    .catch((error) => {
-      console.error("Backend connection failed:", error);
-      setBackendStatus("Backend connection failed");
+    if (!file) return;
+
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+
+      // Clean up CSV column names
+      transformHeader: (header) =>
+        header
+          .replace(/^\uFEFF/, "")
+          .trim()
+          .toLowerCase(),
+
+      complete: (results) => {
+        console.log("CSV results:", results.data);
+
+        const parsedData = results.data
+          .map((row) => ({
+            month: row.month?.trim(),
+            sales: Number(row.sales),
+          }))
+          .filter((row) => row.month && Number.isFinite(row.sales));
+
+        if (parsedData.length === 0) {
+          alert("Please upload a CSV with Month and Sales columns.");
+          return;
+        }
+
+        setData(parsedData);
+        setFileName(file.name);
+      },
+
+      error: (error) => {
+        console.error("CSV parsing error:", error);
+        alert("Unable to read this CSV file.");
+      },
     });
-}, []);
 
-const handleUpload = (event) => {
-  const file = event.target.files[0];
+    event.target.value = "";
+  };
 
-  if (!file) return;
+  const handleAnalyze = async () => {
+    setIsAnalyzing(true);
+    setAnalysisError("");
+    setAnalysis(null);
 
-  Papa.parse(file, {
-    header: true,
-    skipEmptyLines: true,
+    try {
+      const response = await fetch("http://localhost:5000/api/analyze", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ data }),
+      });
 
-    // Clean up CSV column names
-    transformHeader: (header) =>
-      header.replace(/^\uFEFF/, "").trim().toLowerCase(),
+      const result = await response.json();
 
-    complete: (results) => {
-      console.log("CSV results:", results.data);
-
-      const parsedData = results.data
-        .map((row) => ({
-          month: row.month?.trim(),
-          sales: Number(row.sales)
-        }))
-        .filter(
-          (row) =>
-            row.month &&
-            Number.isFinite(row.sales)
-        );
-
-      if (parsedData.length === 0) {
-        alert("Please upload a CSV with Month and Sales columns.");
-        return;
+      if (!response.ok) {
+        throw new Error(result.message || "Analysis failed.");
       }
 
-      setData(parsedData);
-      setFileName(file.name);
-    },
-
-    error: (error) => {
-      console.error("CSV parsing error:", error);
-      alert("Unable to read this CSV file.");
+      setAnalysis(result.analysis);
+    } catch (error) {
+      setAnalysisError(error.message);
+    } finally {
+      setIsAnalyzing(false);
     }
-  });
+  };
 
-  event.target.value = "";
-};
+  const totalSales = data.reduce((total, item) => total + item.sales, 0);
 
-
-  const totalSales = data.reduce(
-    (total, item) => total + item.sales,
-    0
-  );
-
-  const averageSales = data.length
-    ? totalSales / data.length
-    : 0;
+  const averageSales = data.length ? totalSales / data.length : 0;
 
   const highestSales = data.length
     ? Math.max(...data.map((item) => item.sales))
@@ -122,12 +143,11 @@ const handleUpload = (event) => {
     new Intl.NumberFormat("en-AU", {
       style: "currency",
       currency: "AUD",
-      maximumFractionDigits: 0
+      maximumFractionDigits: 0,
     }).format(value);
 
   return (
     <div className="app-container">
-
       {/* Sidebar */}
       <aside className={`sidebar ${mobileMenu ? "open" : ""}`}>
         <div className="brand">
@@ -178,7 +198,6 @@ const handleUpload = (event) => {
 
       {/* Main Content */}
       <main className="main-content">
-
         <header className="topbar">
           <button
             className="mobile-menu"
@@ -203,37 +222,27 @@ const handleUpload = (event) => {
         </header>
 
         <div className="dashboard">
-
           <section className="welcome-section">
             <div>
               <p className="eyebrow">YOUR ANALYTICS WORKSPACE</p>
               <h1>Good day, Ronald 👋</h1>
               <p className="welcome-description">
-                Understand your data and discover insights
-                with the power of AI.
+                Understand your data and discover insights with the power of AI.
               </p>
             </div>
 
             <label className="upload-button">
               <Upload size={18} />
               Upload dataset
-              <input
-                type="file"
-                accept=".csv"
-                onChange={handleUpload}
-                hidden
-              />
+              <input type="file" accept=".csv" onChange={handleUpload} hidden />
             </label>
           </section>
 
           {/* Backend Connection Status */}
-          <p className="backend-status">
-            Backend status: {backendStatus}
-          </p>
+          <p className="backend-status">Backend status: {backendStatus}</p>
 
           {/* Statistics */}
           <section className="stats-grid">
-
             <div className="stat-card">
               <div className="stat-top">
                 <span>Total Sales</span>
@@ -277,7 +286,6 @@ const handleUpload = (event) => {
               <h2>{data.length}</h2>
               <p className="stat-note">Records currently loaded</p>
             </div>
-
           </section>
 
           {/* Chart */}
@@ -309,11 +317,7 @@ const handleUpload = (event) => {
                         stopColor="#7667e8"
                         stopOpacity={0.25}
                       />
-                      <stop
-                        offset="100%"
-                        stopColor="#7667e8"
-                        stopOpacity={0}
-                      />
+                      <stop offset="100%" stopColor="#7667e8" stopOpacity={0} />
                     </linearGradient>
                   </defs>
 
@@ -323,11 +327,7 @@ const handleUpload = (event) => {
                     stroke="#eeeeF4"
                   />
 
-                  <XAxis
-                    dataKey="month"
-                    axisLine={false}
-                    tickLine={false}
-                  />
+                  <XAxis dataKey="month" axisLine={false} tickLine={false} />
 
                   <YAxis
                     axisLine={false}
@@ -335,9 +335,7 @@ const handleUpload = (event) => {
                     tickFormatter={(value) => `$${value / 1000}k`}
                   />
 
-                  <Tooltip
-                    formatter={(value) => formatCurrency(value)}
-                  />
+                  <Tooltip formatter={(value) => formatCurrency(value)} />
 
                   <Area
                     type="monotone"
@@ -351,41 +349,37 @@ const handleUpload = (event) => {
             </div>
           </section>
 
+          {/* Data Preview */}
+          <section className="content-card data-preview-card">
+            <div className="card-heading">
+              <div>
+                <h3>Data Preview</h3>
+                <p>Review the data from your uploaded dataset</p>
+              </div>
 
-{/* Data Preview */}
-<section className="content-card data-preview-card">
-  <div className="card-heading">
-    <div>
-      <h3>Data Preview</h3>
-      <p>Review the data from your uploaded dataset</p>
-    </div>
+              <span className="dataset-tag">{data.length} records</span>
+            </div>
 
-    <span className="dataset-tag">
-      {data.length} records
-    </span>
-  </div>
+            <div className="table-container">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Month</th>
+                    <th>Sales</th>
+                  </tr>
+                </thead>
 
-  <div className="table-container">
-    <table className="data-table">
-      <thead>
-        <tr>
-          <th>Month</th>
-          <th>Sales</th>
-        </tr>
-      </thead>
-
-      <tbody>
-        {data.map((item, index) => (
-          <tr key={index}>
-            <td>{item.month}</td>
-            <td>{formatCurrency(item.sales)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-</section>
-
+                <tbody>
+                  {data.map((item, index) => (
+                    <tr key={index}>
+                      <td>{item.month}</td>
+                      <td>{formatCurrency(item.sales)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
 
           {/* AI Insights */}
           <section className="content-card ai-card">
@@ -402,20 +396,43 @@ const handleUpload = (event) => {
 
             <div className="ai-placeholder">
               <BrainCircuit size={32} />
-              <h4>Ready to discover insights?</h4>
+
+              <h4>Ready to analyse your dataset?</h4>
+
               <p>
-                Upload your dataset and our AI assistant
-                will help identify trends, patterns and
-                business opportunities.
+                Analyse your uploaded sales data and calculate important
+                statistics.
               </p>
-              <span>Gemini AI integration coming in Phase 3</span>
+
+              <button
+                className="analyse-button"
+                onClick={handleAnalyze}
+                disabled={isAnalyzing || data.length === 0}
+              >
+                {isAnalyzing ? "Analysing..." : "Analyse Dataset"}
+              </button>
+
+              {analysisError && (
+                <p className="error-message">{analysisError}</p>
+              )}
+
+              {analysis && (
+                <div className="analysis-results">
+                  <h4>Analysis Results</h4>
+
+                  <p>Records analysed: {analysis.recordCount}</p>
+
+                  <p>Total Sales: {formatCurrency(analysis.totalSales)}</p>
+
+                  <p>Average Sales: {formatCurrency(analysis.averageSales)}</p>
+
+                  <p>Highest Sales: {formatCurrency(analysis.highestSales)}</p>
+                </div>
+              )}
             </div>
           </section>
 
-          <footer>
-            InsightAI © 2026 · AI-powered data analytics
-          </footer>
-
+          <footer>InsightAI © 2026 · AI-powered data analytics</footer>
         </div>
       </main>
     </div>
