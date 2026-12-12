@@ -45,6 +45,7 @@ function App() {
   const [backendStatus, setBackendStatus] = useState("Checking...");
   const [analysis, setAnalysis] = useState(null);
   const [analysisError, setAnalysisError] = useState("");
+  const [aiInsights, setAiInsights] = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   useEffect(() => {
@@ -107,23 +108,50 @@ function App() {
     setIsAnalyzing(true);
     setAnalysisError("");
     setAnalysis(null);
+    setAiInsights("");
 
     try {
-      const response = await fetch("http://localhost:5000/api/analyze", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
+      // Step 1: Calculate basic statistics
+      const analysisResponse = await fetch(
+        "http://localhost:5000/api/analyze",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ data }),
         },
-        body: JSON.stringify({ data }),
-      });
+      );
 
-      const result = await response.json();
+      const analysisResult = await analysisResponse.json();
 
-      if (!response.ok) {
-        throw new Error(result.message || "Analysis failed.");
+      if (!analysisResponse.ok) {
+        throw new Error(analysisResult.message || "Analysis failed.");
       }
 
-      setAnalysis(result.analysis);
+      setAnalysis(analysisResult.analysis);
+
+      // Step 2: Generate AI insights using Gemini
+      const insightsResponse = await fetch(
+        "http://localhost:5000/api/insights",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ data }),
+        },
+      );
+
+      const insightsResult = await insightsResponse.json();
+
+      if (!insightsResponse.ok) {
+        throw new Error(
+          insightsResult.message || "AI insights generation failed.",
+        );
+      }
+
+      setAiInsights(insightsResult.insights);
     } catch (error) {
       setAnalysisError(error.message);
     } finally {
@@ -391,7 +419,6 @@ function App() {
                 <h3>AI Insights</h3>
                 <p>Your intelligent data assistant</p>
               </div>
-              <span className="coming-soon">COMING SOON</span>
             </div>
 
             <div className="ai-placeholder">
@@ -420,13 +447,41 @@ function App() {
                 <div className="analysis-results">
                   <h4>Analysis Results</h4>
 
-                  <p>Records analysed: {analysis.recordCount}</p>
+                  <div className="analysis-grid">
+                    <div className="analysis-card">
+                      <span>Records Analysed</span>
+                      <h3>{analysis.recordCount}</h3>
+                      <p>Total data entries</p>
+                    </div>
 
-                  <p>Total Sales: {formatCurrency(analysis.totalSales)}</p>
+                    <div className="analysis-card">
+                      <span>Total Sales</span>
+                      <h3>{formatCurrency(analysis.totalSales)}</h3>
+                      <p>Combined sales revenue</p>
+                    </div>
 
-                  <p>Average Sales: {formatCurrency(analysis.averageSales)}</p>
+                    <div className="analysis-card">
+                      <span>Average Sales</span>
+                      <h3>{formatCurrency(analysis.averageSales)}</h3>
+                      <p>Sales per record</p>
+                    </div>
 
-                  <p>Highest Sales: {formatCurrency(analysis.highestSales)}</p>
+                    <div className="analysis-card">
+                      <span>Highest Sales</span>
+                      <h3>{formatCurrency(analysis.highestSales)}</h3>
+                      <p>Highest recorded value</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+              {aiInsights && (
+                <div className="ai-insights-result">
+                  <h4>
+                    <Sparkles size={18} />
+                    Gemini AI Analysis
+                  </h4>
+
+                  <p>{aiInsights}</p>
                 </div>
               )}
             </div>
