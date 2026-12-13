@@ -583,3 +583,64 @@ footer {
   border-top: 1px solid #eeeef4;
   margin: 20px 0;
 }
+
+/* AI Analysis Loading */
+.loading-spinner {
+  animation: spin 1s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.analyse-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  background: #7667e8;
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 650;
+  transition: background 0.2s ease;
+}
+
+.analyse-button:hover:not(:disabled) {
+  background: #6555d5;
+}
+
+.analyse-button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.analysis-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 22px auto;
+  padding: 18px;
+  max-width: 450px;
+  background: #f8f7ff;
+  border: 1px solid #e9e6ff;
+  border-radius: 10px;
+  color: #7667e8;
+  text-align: left;
+}
+
+.analysis-loading strong {
+  font-size: 13px;
+}
+
+.analysis-loading p {
+  margin: 5px 0 0;
+  color: #88889a;
+  font-size: 11px;
+}

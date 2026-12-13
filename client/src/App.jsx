@@ -14,6 +14,7 @@ import {
   Sparkles,
   ArrowUpRight,
   Menu,
+  LoaderCircle,
 } from "lucide-react";
 
 import {
@@ -50,7 +51,7 @@ function App() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   useEffect(() => {
-    fetch("http://localhost:5000/api/health")
+    fetch("https://insightai-backend-bpyz.onrender.com/api/health")
       .then((response) => response.json())
       .then((result) => {
         setBackendStatus(result.message);
@@ -114,7 +115,7 @@ function App() {
     try {
       // Step 1: Calculate basic statistics
       const analysisResponse = await fetch(
-        "http://localhost:5000/api/analyze",
+        "https://insightai-backend-bpyz.onrender.com/api/analyze",
         {
           method: "POST",
           headers: {
@@ -134,7 +135,7 @@ function App() {
 
       // Step 2: Generate AI insights using Gemini
       const insightsResponse = await fetch(
-        "http://localhost:5000/api/insights",
+        "https://insightai-backend-bpyz.onrender.com/api/insights",
         {
           method: "POST",
           headers: {
@@ -437,11 +438,28 @@ function App() {
                 onClick={handleAnalyze}
                 disabled={isAnalyzing || data.length === 0}
               >
-                {isAnalyzing ? "Analysing..." : "Analyse Dataset"}
+                {isAnalyzing ? (
+                  <>
+                    <LoaderCircle className="loading-spinner" size={17} />
+                    Analysing...
+                  </>
+                ) : (
+                  "Analyse Dataset"
+                )}
               </button>
 
               {analysisError && (
                 <p className="error-message">{analysisError}</p>
+              )}
+
+              {isAnalyzing && (
+                <div className="analysis-loading">
+                  <LoaderCircle className="loading-spinner" size={24} />
+                  <div>
+                    <strong>Generating business insights...</strong>
+                    <p>Analysing your dataset and identifying key trends.</p>
+                  </div>
+                </div>
               )}
 
               {analysis && (
