@@ -510,3 +510,76 @@ footer {
     grid-template-columns: 1fr;
   }
 }
+
+/* Gemini AI Report */
+.ai-insights-result {
+  margin-top: 24px;
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #eeeef3;
+  border-radius: 13px;
+  text-align: left;
+}
+
+.ai-insights-result h4 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 16px;
+  color: #292641;
+  margin: 0 0 20px;
+}
+
+.ai-markdown {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.7;
+  text-align: left;
+}
+
+.ai-markdown h1,
+.ai-markdown h2,
+.ai-markdown h3 {
+  color: #292641;
+  text-align: left;
+  margin: 22px 0 10px;
+}
+
+.ai-markdown h2 {
+  font-size: 17px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid #eeeef4;
+}
+
+.ai-markdown h3 {
+  font-size: 15px;
+}
+
+.ai-markdown p {
+  margin: 10px 0;
+}
+
+.ai-markdown ul,
+.ai-markdown ol {
+  padding-left: 24px;
+  margin: 12px 0;
+}
+
+.ai-markdown li {
+  padding-left: 5px;
+  margin-bottom: 10px;
+}
+
+.ai-markdown strong {
+  color: #6555d5;
+  font-weight: 700;
+}
+
+.ai-markdown hr {
+  border: none;
+  border-top: 1px solid #eeeef4;
+  margin: 20px 0;
+}

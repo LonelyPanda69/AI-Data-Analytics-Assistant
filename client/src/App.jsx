@@ -28,6 +28,7 @@ import {
 
 import Papa from "papaparse";
 import "./App.css";
+import ReactMarkdown from "react-markdown";
 
 const sampleData = [
   { month: "Jan", sales: 12000 },
@@ -481,7 +482,9 @@ function App() {
                     Gemini AI Analysis
                   </h4>
 
-                  <p>{aiInsights}</p>
+                  <div className="ai-markdown">
+                    <ReactMarkdown>{aiInsights}</ReactMarkdown>
+                  </div>
                 </div>
               )}
             </div>

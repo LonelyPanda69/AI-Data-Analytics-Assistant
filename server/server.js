@@ -112,7 +112,7 @@ app.post("/api/insights", async (req, res) => {
     // Send the dataset to Gemini
     const startTime = Date.now();
     const interaction = await ai.interactions.create({
-      model: "gemini-3.8-flash",
+      model: "gemini-3.5-flash-lite",
       store: false,
       generation_config: {
         thinking_level: "low",
@@ -125,13 +125,30 @@ app.post("/api/insights", async (req, res) => {
 
 ${JSON.stringify(data)}
 
-Provide:
-1. A brief overview (2 sentences).
-2. Three key trends.
-3. One unusual observation.
-4. Three short business recommendations.
+Create a concise business analysis report using this exact structure:
 
-Keep the entire response under 200 words.`,
+## Overview
+Write a short summary of the dataset and overall performance.
+
+## Key Trends
+Provide three important trends supported by the data.
+Use a numbered list. Explain each trend briefly.
+
+## Unusual Observation
+Identify one unusual pattern or change in the data.
+If there is no clearly unusual observation, say so.
+
+## Business Recommendations
+Provide three practical recommendations based on the findings.
+Use a numbered list.
+
+Formatting requirements:
+- Use Markdown headings exactly as shown.
+- Use bold text for important figures and keywords.
+- Keep explanations clear and concise.
+- Only make claims supported by the dataset.
+- Do not invent causes, customer behaviour or external factors.
+- Keep the entire report under 200 words.`,
     });
     console.log(
       `Gemini response time: ${(Date.now() - startTime) / 1000} seconds`,
